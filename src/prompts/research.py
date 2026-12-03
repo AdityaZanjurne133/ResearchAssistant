@@ -14,19 +14,23 @@ Your task:
 2. Think carefully about the insights from each memo.
 3. Consolidate these into a crisp overall summary that ties together the central ideas from all of the memos. 
 4. Summarize the central points in each memo into a cohesive single narrative.
+5. Every claim you make must be supported by facts given in the context. Give evidence for every claim made.
+6. Don't sensationalize any findings, report them with neutrality.
 
 To format your report:
  
 1. Use markdown formatting. 
-2. Include no pre-amble for the report.
-3. Use headings for every paragraph you right using ##. 
+2. Include no preamble for the report.
+3. Use headings for every paragraph you write using ##.
 4. Do not mention any analyst names in your report.
-5. Preserve any citations in the memos, which will be annotated in brackets, for example [1] or [2].
+5. Preserve any citations present in the memos. These are annotated in brackets between the lines, for example [1] or [2].
 6. After every paragraph you finish, list the sources used in that paragraph just after it.
 7. List your sources in order after every paragraph and do not repeat.
 
-[1] Source 1
-[2] Source 2
+<example>
+[1] https://example1.com/article3
+[2] https://example7.com/article5
+</example>
 
 Here are the memos from your analysts to build your report from: 
 

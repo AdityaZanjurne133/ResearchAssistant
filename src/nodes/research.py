@@ -36,17 +36,20 @@ def write_report(state: ResearchGraphState):
     topic = state['topic']
     sections = state['sections']
 
-    # print("Section 1:")
-    # print(sections[0])
+    print("\nSection 1:")
+    print(sections[0])
 
-    # print("Section 2:")
-    # print(sections[1])
+    print("\nSection 2:")
+    print(sections[1])
 
     sys_msg = report_writer_instructions.format(topic=topic, context=sections)
 
     response = llm_120b.invoke(input=[SystemMessage(content=sys_msg)] + [HumanMessage(content="Write a report based on these memos.")])
 
     log_llm_usage(response=response, node_name="write_report")
+
+    print("\nReport Body:")
+    print(response.content)
 
     return {"content": response.content}
 
