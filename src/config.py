@@ -3,10 +3,12 @@ import os
 from dotenv import load_dotenv
 
 from langchain_groq import ChatGroq
+from langchain_openai import ChatOpenAI
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import RetryPolicy
-from groq import RateLimitError
+# from groq import RateLimitError
+from openai import RateLimitError
 from langchain_google_genai.chat_models import GoogleAPIError
 
 # Load environment variables
@@ -16,15 +18,24 @@ load_dotenv()
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
+DEEPINFRA_API_KEY = os.getenv("DEEPINFRA_API_KEY")
+
+llm = ChatOpenAI(
+    model="google/gemini-3.1-flash-lite",
+    api_key=DEEPINFRA_API_KEY,
+    base_url="https://api.deepinfra.com/v1/openai"
+)
 
 # Initialize LLMs
 llm_20b = ChatGroq(
-    model="openai/gpt-oss-20b"
-)
-
-llm_120b = ChatGroq(
     model="openai/gpt-oss-120b"
 )
+
+# llm_120b = ChatGroq(
+#     model="openai/gpt-oss-120b"
+# )
+
+llm_120b = llm
 
 # llm_google = ChatGoogleGenerativeAI(
 #     model="gemini-3.1-flash-lite",
@@ -34,6 +45,8 @@ llm_120b = ChatGroq(
 llm_google = ChatGroq(
     model="openai/gpt-oss-20b"
 )
+
+# llm_google = llm
 
 # Initialize memory
 memory = MemorySaver()

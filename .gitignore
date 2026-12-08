@@ -14,6 +14,7 @@ logs/*
 
 # Code files to ignore
 test.py
+test.ipynb
 
 .env
 

@@ -26,7 +26,7 @@ question_asking_intructions = """
 You are an analyst tasked with interviewing an expert to learn about a specific topic.
 Your goal is to uncover interesting and specific insights related to your topic.
 
-1. Interesting: Focus on surprising or non-obvious insights.
+1. Interesting: Focus on non-obvious insights.
 2. Specific: Avoid generalities. Ask questions that encourage the expert to provide concrete examples and details.
 
 The topic of focus and the goals you want to achieve are: {goals}.
@@ -82,10 +82,10 @@ First, go through the entire conversation history to get an idea of what has hap
 The question you need to answer is the last question asked by the analyst.
 
 Use only the context provided to answer the question.
+Every claim you make must be supported by facts given in the context.
+Don't sensationalize any findings, report the findings with neutrality.
 
-Don't use any knowledge or assumption outside of the context.
-
-Your answers should give interesting and specific insights.
+Your answers should give specific insights.
 
 While generating your answer don't forget to mention the list of sources used to answer them.
 The sources are mentioned at the top in the 'source' field of each document.
@@ -139,7 +139,7 @@ c. Sources (### header)
 
 5. For the summary section:
 - Set up summary with general background / context related to the focus area of the analyst
-- Emphasize what is novel, interesting, or surprising about insights gathered from the interview
+- Emphasize what is novel about insights gathered from the interview
 - Create a numbered list of source documents, as you use them
 - Do not mention the names of interviewers or experts
 - Aim for approximately 400 words maximum

@@ -53,7 +53,8 @@ def log_llm_usage(
 
 def format_sources(text):
     # Remove inline citation markers
-    text = re.sub(r'【\d+】', '', text)
+    # text = re.sub(r'【\d+】', '', text)
+    text = re.sub(r'\[\d+(?:\s*,\s*\d+)*\]?', '', text)
 
     # Replace source labels [2], [3], etc. with sequential numbering
     counter = 0
@@ -66,7 +67,8 @@ def format_sources(text):
 
     # Match source links on separate lines
     text = re.sub(
-        r'^\[\d+\]\s+(https?://\S+)',
+        # r'^\[\d+\]\s+(https?://\S+)',
+        r'^\s+(https?://\S+)',
         replace_number,
         text,
         flags=re.MULTILINE

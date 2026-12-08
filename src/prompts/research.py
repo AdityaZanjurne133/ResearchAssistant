@@ -14,8 +14,8 @@ Your task:
 2. Think carefully about the insights from each memo.
 3. Consolidate these into a crisp overall summary that ties together the central ideas from all of the memos. 
 4. Summarize the central points in each memo into a cohesive single narrative.
-5. Every claim you make must be supported by facts given in the context. Give evidence for every claim made.
-6. Don't sensationalize any findings, report them with neutrality.
+5. Every claim you make must be supported by facts given in the context.
+6. Don't sensationalize any findings, report the findings with neutrality.
 
 To format your report:
  
