@@ -4,6 +4,7 @@ import wikipediaapi
 from langchain_core.documents import Document
 from langchain_core.messages import get_buffer_string
 import re
+from groq import BadRequestError
 
 from src.schemas.interview import InterviewState, SearchQuery
 from src.prompts.interview import question_asking_intructions, generate_answer_instructions, generate_search_query_instructions, section_writer_instructions, absent_citation_feedback_prompt
@@ -24,6 +25,8 @@ def generate_question(state: InterviewState):
 
     log_llm_usage(response=response, node_name="generate_question")
 
+    # print(f"\n[ID]: {response.id}\n[QUESTION]: {response.content}\n")
+
     return {
         "messages": [response],
         "is_valid": True,   # Refresh the state variables used for detecting an invalid answer
@@ -39,7 +42,20 @@ def search_wikipedia(state: InterviewState):
     print("\n[NODE]: search_wikipedia\n")
 
     structured_llm = llm_google.with_structured_output(SearchQuery, method="json_schema")
-    response = structured_llm.invoke(input=[SystemMessage(content=generate_search_query_instructions)] + state["messages"][-1:])
+    prompt = [SystemMessage(content=generate_search_query_instructions)] + state["messages"][-1:]
+
+    try:
+        response = structured_llm.invoke(input=prompt)
+
+    except BadRequestError as e:
+        print(f"\n[ERROR]: Structured output failed: {e}\n")
+        print(f"\n[INPUT PROMPT]: {prompt}\n")
+
+        # Fallback to JSON mode
+        fallback_llm = llm_20b.with_structured_output(SearchQuery, method="json_schema")
+
+        response = fallback_llm.invoke(input=prompt)
+
     topic = response.search_query
     
     wiki_user_agent = "WikipediaAPI (example@example.com)"
@@ -81,6 +97,8 @@ def search_wikipedia(state: InterviewState):
         ]
     )
 
+    # print(f"\n[ID]: {state["messages"][-1].id}\n[CONTEXT][WIKIPEDIA]: {formatted_search_docs}\n")
+
     return {"context": [formatted_search_docs]}
 
 def search_web(state: InterviewState):
@@ -88,7 +106,20 @@ def search_web(state: InterviewState):
     print("\n[NODE]: search_web\n")
 
     structured_llm = llm_google.with_structured_output(SearchQuery, method="json_schema")
-    response = structured_llm.invoke(input=[SystemMessage(content=generate_search_query_instructions)] + state["messages"][-1:])
+    prompt = [SystemMessage(content=generate_search_query_instructions)] + state["messages"][-1:]
+    
+    try:
+        response = structured_llm.invoke(input=prompt)
+
+    except BadRequestError as e:
+        print(f"\n[ERROR]: Structured output failed: {e}\n")
+        print(f"\n[INPUT PROMPT]: {prompt}\n")
+
+        # Fallback to JSON mode
+        fallback_llm = llm_20b.with_structured_output(SearchQuery, method="json_schema")
+
+        response = fallback_llm.invoke(input=prompt)
+    
     topic = response.search_query
 
     response = tavily_search.invoke({"query": topic})
@@ -101,6 +132,8 @@ def search_web(state: InterviewState):
             for doc in results
         ]
     )
+
+    # print(f"\n[ID]: {state["messages"][-1].id}\n[CONTEXT][WEB]: {formatted_search_docs}\n")
 
     return {"context": [formatted_search_docs]}
 
@@ -140,6 +173,8 @@ def generate_answer(state: InterviewState):
     response.name = "expert"
 
     log_llm_usage(response=response, node_name="generate_answer")
+
+    # print(f"\n[ID]: {state["messages"][-1].id}\n[ANSWER]: {response.content}\n")
 
     return {"messages": [response]}
 

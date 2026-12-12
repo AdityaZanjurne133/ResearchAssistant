@@ -21,7 +21,8 @@ GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 DEEPINFRA_API_KEY = os.getenv("DEEPINFRA_API_KEY")
 
 llm = ChatOpenAI(
-    model="google/gemini-3.1-flash-lite",
+    # model="google/gemini-3.1-flash-lite",
+    model="deepseek-ai/DeepSeek-V4-Pro",
     api_key=DEEPINFRA_API_KEY,
     base_url="https://api.deepinfra.com/v1/openai"
 )

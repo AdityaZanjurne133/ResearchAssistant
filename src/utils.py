@@ -52,6 +52,14 @@ def log_llm_usage(
         f.write(json.dumps(metadata) + "\n")
 
 def format_sources(text):
+    # Remove source lines that don't contain an HTTPS URL
+    text = re.sub(
+        r'^\s*\[\d+\]\s+(?!https://)\S+.*\n?',
+        '',
+        text,
+        flags=re.MULTILINE
+    )
+    
     # Remove inline citation markers
     # text = re.sub(r'【\d+】', '', text)
     text = re.sub(r'\[\d+(?:\s*,\s*\d+)*\]?', '', text)

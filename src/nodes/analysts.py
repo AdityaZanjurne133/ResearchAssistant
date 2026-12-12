@@ -1,9 +1,10 @@
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langgraph.graph import END
+from groq import BadRequestError
 
 from src.schemas.analysts import GenerateAnalystsState, Perspectives
 from src.prompts.analysts import analysts_creation_instructions
-from src.config import llm_20b
+from src.config import llm_20b, llm_google
 from src.utils import log_llm_usage
 
 def create_analysts(state: GenerateAnalystsState):
@@ -13,15 +14,27 @@ def create_analysts(state: GenerateAnalystsState):
     print("\n[NODE]: create_analysts\n")
 
     structured_llm = llm_20b.with_structured_output(Perspectives, method="json_schema", include_raw=True)
-    prompt = analysts_creation_instructions.format(
+    sys_prompt = analysts_creation_instructions.format(
         topic=state["topic"],
         human_analyst_feedback=state.get("human_analyst_feedback",""),
         max_analysts=state["max_analysts"]
     )
 
-    sys_msg = SystemMessage(content=prompt)
+    sys_msg = SystemMessage(content=sys_prompt)
 
-    response = structured_llm.invoke(input=[sys_msg]+[HumanMessage(content="Generate a set of analysts using the instructions above.")])
+    prompt = [sys_msg]+[HumanMessage(content="Generate a set of analysts using the instructions above.")]
+
+    try:
+        response = structured_llm.invoke(input=prompt)
+
+    except BadRequestError as e:
+        print(f"\n[ERROR]: Structured output failed: {e}\n")
+        print(f"\n[INPUT PROMPT]: {prompt}\n")
+
+        # Fallback to JSON mode
+        fallback_llm = llm_google.with_structured_output(Perspectives, method="json_schema", include_raw=True)
+
+        response = fallback_llm.invoke(input=prompt)
     
     raw_response = response["raw"]
     

@@ -114,9 +114,10 @@ Alternatively, you can run the application directly using `uv run`, without expl
 
 ## Future Improvements
 
+- [ ] History of all the previously researched topics.
 - [ ] Improve source relevance and retrieval quality.
 - [ ] Introduce source credibility and reliability assessment.
-- [ ] Improve citation accuracy and claim-to-source attribution.
+- [ ] Validate the alignment of generated content with sources using another model.
 - [ ] Support different article formats, lengths, and writing styles.
 - [ ] Enable article export in Markdown and PDF formats.
 - [ ] Introduce iterative research to identify and fill information gaps.

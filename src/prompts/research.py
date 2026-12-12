@@ -14,7 +14,7 @@ Your task:
 2. Think carefully about the insights from each memo.
 3. Consolidate these into a crisp overall summary that ties together the central ideas from all of the memos. 
 4. Summarize the central points in each memo into a cohesive single narrative.
-5. Every claim you make must be supported by facts given in the context.
+5. Do not make a claim that is not supported by facts given in the context.
 6. Don't sensationalize any findings, report the findings with neutrality.
 
 To format your report:
@@ -25,7 +25,8 @@ To format your report:
 4. Do not mention any analyst names in your report.
 5. Preserve any citations present in the memos. These are annotated in brackets between the lines, for example [1] or [2].
 6. After every paragraph you finish, list the sources used in that paragraph just after it.
-7. List your sources in order after every paragraph and do not repeat.
+7. List your sources in order after every paragraph.
+8. Do not repeat the sources.
 
 <example>
 [1] https://example1.com/article3
