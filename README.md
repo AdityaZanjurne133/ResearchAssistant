@@ -1,83 +1,85 @@
-# Research Assistant
+# 🔬 Research Assistant
 
-**An LLM-powered research and article generation application that transforms user queries into well-researched, structured articles backed by web sources and citations.**
+**Turn a research question into a well-researched, structured article — backed by real sources and citations.**
 
-Research Assistant automates the process of researching a topic and producing an informative article. Given a user query, the application searches the web for relevant information, gathers supporting sources, and leverages Large Language Models (LLMs) to synthesize the findings into a coherent article with citations.
+Research Assistant is an LLM-powered application that automates the journey from a simple topic or question to a comprehensive, source-backed article. It combines web research, information synthesis, and AI-powered writing into a unified workflow, helping users explore topics and produce informative articles without manually navigating dozens of sources.
 
-## Overview
+## 🎬 See It in Action
 
-Writing a well-researched article involves more than generating text. It requires gathering information from reliable sources, exploring different perspectives, synthesizing findings, and ensuring that claims are properly attributed.
+[![Research Assistant Demo](assets/demo_thumbnail.png)](https://drive.google.com/file/d/1Ru0YXQE0rTHDzWl35Mnx0vRhOyFqbIG5/view?usp=sharing)
 
-Research Assistant aims to streamline this process through an LLM-powered research workflow.
+<!-- Replace this section with a GIF or video demonstrating the application. -->
 
-The application takes a topic or question from the user and:
+<!-- Example: ![Research Assistant Demo](assets/demo.gif) -->
 
-1. **Researches the topic:** Searches the web to identify relevant sources and gather supporting information.
-2. **Synthesizes information:** Uses LLMs to analyze and consolidate information from retrieved sources.
-3. **Generates an article:** Produces a structured, readable article based on the gathered research.
-4. **Provides citations:** Includes source references within the generated article, allowing readers to trace information back to its original sources.
+<!-- Alternatively, embed a YouTube demo: [![Research Assistant Demo](assets/demo-thumbnail.png)](YOUR_VIDEO_URL) -->
 
-## Features
+## 💡 Why Research Assistant?
 
-- **Automated Web Research:** Retrieves relevant information from web sources based on user queries.
-- **LLM-Powered Content Generation:** Uses Large Language Models to synthesize research findings and generate articles.
-- **Source-Backed Writing:** Incorporates citations into the generated content to improve transparency and traceability.
-- **Structured Articles:** Generates coherent articles with appropriate headings, paragraphs, and organization.
-- **Interactive Interface:** Provides a chat-based interface for submitting research topics and receiving generated articles.
+Writing a well-researched article is more than generating paragraphs with an LLM. It involves discovering relevant sources, examining different perspectives, connecting information, and ensuring that claims can be traced back to their origins.
 
-## Architecture
+Research Assistant brings these steps together in an automated research-to-writing workflow.
 
-The application follows a research-to-writing workflow:
+**Give it a topic. Let it research. Get a structured article with citations.**
 
-```mermaid
-flowchart TD
-    A[User Query] --> B[Research Workflow]
-    B --> C[Web Search]
-    C --> D[Information Extraction]
-    D --> E[LLM-powered Synthesis]
-    E --> F[Article Generation]
-    F --> G[Inline Citations]
-    G --> H[Generated Article]
-```
+## ✨ Key Features
 
-## Tech Stack
+- 🌐 **Automated Web Research:** Searches the web to discover relevant information and gather supporting sources for a given topic.
+- 🧠 **Multi-Perspective Research:** Employs multiple AI-generated analyst perspectives to explore a topic from different angles and uncover relevant insights.
+- 🔍 **Intelligent Information Synthesis:** Analyzes and consolidates findings from multiple sources into coherent, well-structured content.
+- 📚 **Source-Backed Writing:** Integrates citations into generated articles, enabling readers to trace claims back to their original sources.
+- 📄 **PDF Export:** Export generated research articles as downloadable PDF documents.
+- 🗂️ **Research History:** Maintains a history of previously generated articles, allowing users to revisit their research whenever needed.
+<!-- - ✅ **Citation Validation:** Includes a validation step to improve citation accuracy and ensure that generated content is appropriately supported. -->
+<!-- - 📝 **Structured Article Generation:** Produces readable articles with logical sections, headings, and paragraphs. -->
+<!-- - 💬 **Interactive Interface:** Provides a Streamlit-based interface for initiating and following the research workflow. -->
 
-| Component | Technology |
+## ⚙️ How It Works
+
+The architecture of Research Assistant is inspired by the research paper [Assisting in Writing Wikipedia-like Articles From Scratch with Large Language Models](https://arxiv.org/pdf/2402.14207).
+
+At its core, the paper proposes a framework for generating comprehensive, source-grounded articles through a multi-perspective research process. It creates multiple analyst personas, each of which independently interviews an expert persona to investigate the topic from a different perspective. These parallel interviews produce transcripts containing diverse insights and supporting information, which are subsequently synthesized to generate the individual paragraphs of the final article.
+
+Research Assistant builds upon this approach to automate the research-to-writing process, leveraging LLMs to coordinate research, synthesize findings, and generate citation-backed articles.
+
+![STORM Paper](assets/STORM_PAPER.png)
+
+## 🛠️ Technology Stack
+
+| Component | Technology / Platform |
 |---|---|
 | Programming Language | Python |
 | LLM Orchestration | LangGraph |
 | LLM Integration | LangChain |
-| Language Models | Groq / Google Gemini |
+| LLM APIs | DeepInfra / Groq |
 | Web Search | Tavily |
 | User Interface | Streamlit |
 | Data Validation | Pydantic |
 
-## Getting Started
+## 🚀 Getting Started
 
-### Prerequisites
+### 📋 Prerequisites
 
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/) package manager (recommended)
 - API keys for the LLM providers and web search service.
 
-### Installation
-
-1. Clone the repository:
+### 1️⃣ Clone the Repository
 
 ```bash
-git clone https://github.com/AdityaZanjurne133/ArticleWriter.git
-cd ArticleWriter
+git clone https://github.com/AdityaZanjurne133/ResearchAssistant.git
+cd ResearchAssistant
 ```
 
-2. Install project dependencies using uv:
+### 2️⃣ Install Dependencies
 
 ```bash
 uv sync
 ```
 
-This creates a virtual environment (if one doesn't already exist) and installs the dependencies specified in `pyproject.toml`, using `uv.lock` to ensure reproducible installations.
+This creates a virtual environment and installs the project dependencies specified in `pyproject.toml`. The committed `uv.lock` file ensures reproducible dependency installations.
 
-### Environment Variables
+### 3️⃣ Configure Environment Variables
 
 Create a `.env` file in the project root:
 
@@ -85,46 +87,46 @@ Create a `.env` file in the project root:
 TAVILY_API_KEY=your_tavily_api_key
 GROQ_API_KEY=your_groq_api_key
 GOOGLE_API_KEY=your_google_api_key
-BASE_PROJECT_PATH=your_base_project_path(including ArticleWriter folder)
+BASE_PROJECT_PATH=absolute_path_to_project_directory
+DEEPINFRA_API_KEY=deepinfra_api_key
 ```
 
-### Running the Application
+Replace the placeholders with your respective API keys and project directory path.
 
-Activate the virtual environment:
+### 4️⃣ Launch the Application
+
+```bash
+uv run streamlit run app.py
+```
+
+Alternatively, activate the virtual environment and launch Streamlit:
 
 ```bash
 source .venv/bin/activate
-```
-
-Run the Streamlit application:
-
-```bash
 streamlit run app.py
 ```
 
-Alternatively, you can run the application directly using `uv run`, without explicitly activating the virtual environment.
+## 📖 Usage
 
-## Usage
+1. 🚀 Launch the application.
+2. 💬 Enter a research topic or question.
+3. 🌐 Let the research workflow gather and analyze relevant information.
+4. 🧠 The application synthesizes its findings and generates a structured article.
+5. 📚 Review the generated article and follow its citations to explore the underlying sources.
 
-1. Launch the application.
-2. Enter a topic or research question in the chat interface.
-3. The application searches the web for relevant information.
-4. Retrieved information is processed and synthesized using LLMs.
-5. An article is generated with citations referencing the sources used during research.
-
-## Future Improvements
+## 🗺️ Roadmap
 
 - [ ] Improve source relevance and retrieval quality.
 - [ ] Introduce source credibility and reliability assessment.
-- [ ] Validate the alignment of generated content with sources using another model.
+- [ ] Strengthen claim-to-source verification.
 - [ ] Support different article formats, lengths, and writing styles.
-- [ ] Enable article export in Markdown.
+- [ ] Enable Markdown export.
 - [ ] Introduce iterative research to identify and fill information gaps.
 
-## License
+## 📄 License
 
-This project is currently available under the terms specified in the repository's license file.
+This project is available under the terms specified in the repository's license file.
 
 ---
 
-**Author:** [Aditya Zanjurne](https://github.com/AdityaZanjurne133)
+**👨‍💻 Developed by [Aditya Zanjurne](https://github.com/AdityaZanjurne133)**
