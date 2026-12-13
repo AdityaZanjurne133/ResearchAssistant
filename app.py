@@ -2,6 +2,13 @@
 import streamlit as st
 from launch import launch_research_graph
 from src.utils import format_final_markdown
+from src.history import (
+    initialize_history_db,
+    save_research,
+    get_research_history,
+    get_research_by_id
+)
+from datetime import datetime
 
 
 st.set_page_config(
@@ -10,6 +17,8 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+initialize_history_db()
 
 
 # -------------------------
@@ -43,6 +52,8 @@ if "topic" not in st.session_state:
 if "research_started" not in st.session_state:
     st.session_state.research_started = False
 
+if "selected_history_id" not in st.session_state:
+    st.session_state.selected_history_id = None
 
 # -------------------------
 # Backend
@@ -87,6 +98,8 @@ with st.sidebar:
         st.session_state.article = None
         st.session_state.topic = ""
         st.session_state.research_started = False
+        st.session_state.selected_history_id = None
+        st.session_state.topic_input = ""
         st.rerun()
 
     st.divider()
@@ -97,6 +110,47 @@ with st.sidebar:
         "research web sources and generate a comprehensive article."
     )
 
+    st.divider()
+
+    st.markdown("### Research History")
+
+    history = get_research_history()
+
+    if not history:
+        st.caption("No research articles yet.")
+    else:
+        for research_id, topic, created_at in history:
+
+            # Format timestamp for display
+            timestamp = datetime.fromisoformat(
+                created_at
+            ).strftime("%d %b %Y, %I:%M %p")
+
+            # Highlight currently selected article
+            is_selected = (
+                st.session_state.selected_history_id == research_id
+            )
+
+            if st.button(
+                f"{'📄' if not is_selected else '📖'} {topic}",
+                key=f"history_{research_id}",
+                use_container_width=True,
+                type="primary" if is_selected else "secondary"
+            ):
+                record = get_research_by_id(research_id)
+
+                if record:
+                    _, saved_topic, saved_article, _ = record
+
+                    st.session_state.article = saved_article
+                    st.session_state.topic = saved_topic
+                    st.session_state.research_started = False
+                    st.session_state.selected_history_id = research_id
+                    st.session_state.topic_input = saved_topic
+
+                    st.rerun()
+
+            st.caption(timestamp)
 
 # -------------------------
 # Main interface
@@ -111,14 +165,22 @@ topic = st.text_input(
     "Research topic",
     placeholder="e.g., Multimodal AI and its applications in healthcare",
     label_visibility="collapsed",
-    disabled=st.session_state.research_started
+    disabled=(
+        st.session_state.research_started
+        or st.session_state.article is not None
+    ),
+    key="topic_input"
 )
 
 if st.button(
     "Start Research",
     type="primary",
     use_container_width=True,
-    disabled=not topic.strip() or st.session_state.research_started
+    disabled=(
+        not topic.strip()
+        or st.session_state.research_started
+        or st.session_state.article is not None
+    )
 ):
     st.session_state.topic = topic.strip()
     st.session_state.research_started = True
@@ -195,6 +257,25 @@ if st.session_state.research_started and st.session_state.article is None:
             state="complete",
             expanded=False
         )
+
+        # Save article independently
+        try:
+            research_id = save_research(
+                topic=st.session_state.topic,
+                article=result
+            )
+
+            st.session_state.selected_history_id = research_id
+
+            # Refresh the UI and sidebar
+            st.rerun()
+
+        except Exception as db_error:
+            print(f"\n[DATABASE ERROR]: {str(db_error)}\n")
+            st.warning(
+                "Your article was generated successfully, "
+                "but could not be saved to research history."
+            )
 
     except Exception as e:
         status.update(
