@@ -25,3 +25,5 @@ langchain-google-genai
 
 Wikipedia-API
 python-dotenv
+reportlab
+markdown

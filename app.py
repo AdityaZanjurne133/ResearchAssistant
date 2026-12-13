@@ -9,7 +9,8 @@ from src.history import (
     get_research_by_id
 )
 from datetime import datetime
-
+import re
+from src.pdf_export import build_article_pdf
 
 st.set_page_config(
     page_title="Research Assistant",
@@ -172,6 +173,29 @@ topic = st.text_input(
     key="topic_input"
 )
 
+# Download button — accessible before the article
+if st.session_state.article:
+    pdf_bytes = build_article_pdf(
+        topic=st.session_state.topic,
+        article=st.session_state.article
+    )
+
+    filename = re.sub(
+        r'[^\w\-]+',
+        '_',
+        st.session_state.topic
+    ).strip('_')
+
+    st.download_button(
+        label="📥 Download Article as PDF",
+        data=pdf_bytes,
+        file_name=f"{filename or 'research_article'}.pdf",
+        mime="application/pdf",
+        type="primary",
+        use_container_width=True,
+        key="download_pdf_top"
+    )
+
 if st.button(
     "Start Research",
     type="primary",
@@ -296,6 +320,27 @@ if st.session_state.article:
 
     st.divider()
 
-    # st.markdown(f"## {st.session_state.topic}")
-
     render_article(st.session_state.article)
+
+    # Generate PDF
+    pdf_bytes = build_article_pdf(
+        topic=st.session_state.topic,
+        article=st.session_state.article
+    )
+
+    # Create a safe filename
+    filename = re.sub(
+        r'[^\w\-]+',
+        '_',
+        st.session_state.topic
+    ).strip('_')
+
+    st.download_button(
+        label="📥 Download Article as PDF",
+        data=pdf_bytes,
+        file_name=f"{filename}.pdf",
+        mime="application/pdf",
+        type="primary",
+        use_container_width=True,
+        key="download_pdf_bottom"
+    )

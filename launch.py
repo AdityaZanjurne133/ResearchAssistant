@@ -1,5 +1,6 @@
 import traceback
 from uuid import uuid4
+import os
 
 from src.graphs.research import research_graph
 from src.utils import logs_file_path, ValidationError
@@ -13,6 +14,10 @@ def launch_research_graph(topic: str, on_stage=None):
         }
     }
 
+    # Create logs directory if it does not exist 
+    os.makedirs(os.path.dirname(logs_file_path), exist_ok=True)
+    
+    # Overwrite existing logs file
     open(logs_file_path, "w").close()
 
     try:

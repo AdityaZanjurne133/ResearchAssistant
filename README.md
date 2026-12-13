@@ -1,14 +1,14 @@
-# Article Writer
+# Research Assistant
 
 **An LLM-powered research and article generation application that transforms user queries into well-researched, structured articles backed by web sources and citations.**
 
-Article Writer automates the process of researching a topic and producing an informative article. Given a user query, the application searches the web for relevant information, gathers supporting sources, and leverages Large Language Models (LLMs) to synthesize the findings into a coherent article with citations.
+Research Assistant automates the process of researching a topic and producing an informative article. Given a user query, the application searches the web for relevant information, gathers supporting sources, and leverages Large Language Models (LLMs) to synthesize the findings into a coherent article with citations.
 
 ## Overview
 
 Writing a well-researched article involves more than generating text. It requires gathering information from reliable sources, exploring different perspectives, synthesizing findings, and ensuring that claims are properly attributed.
 
-Article Writer aims to streamline this process through an LLM-powered research workflow.
+Research Assistant aims to streamline this process through an LLM-powered research workflow.
 
 The application takes a topic or question from the user and:
 
@@ -114,12 +114,11 @@ Alternatively, you can run the application directly using `uv run`, without expl
 
 ## Future Improvements
 
-- [ ] History of all the previously researched topics.
 - [ ] Improve source relevance and retrieval quality.
 - [ ] Introduce source credibility and reliability assessment.
 - [ ] Validate the alignment of generated content with sources using another model.
 - [ ] Support different article formats, lengths, and writing styles.
-- [ ] Enable article export in Markdown and PDF formats.
+- [ ] Enable article export in Markdown.
 - [ ] Introduce iterative research to identify and fill information gaps.
 
 ## License
