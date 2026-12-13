@@ -6,7 +6,7 @@ Research Assistant is an LLM-powered application that automates the journey from
 
 ## 🎬 See It in Action
 
-[![Research Assistant Demo](assets/demo_thumbnail.png)](https://drive.google.com/file/d/1Ru0YXQE0rTHDzWl35Mnx0vRhOyFqbIG5/view?usp=sharing)
+[![Research Assistant Demo](assets/demo_thumbnail.png)](https://drive.google.com/file/d/1ZCLuyiyDadig3Mwur8Jj_xUrgUsh-DdH/view?usp=sharing)
 
 <!-- Replace this section with a GIF or video demonstrating the application. -->
 
