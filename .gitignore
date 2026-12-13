@@ -12,6 +12,9 @@ wheels/
 # Logging
 logs/*
 
+# Research history
+generated_articles/*
+
 # Code files to ignore
 test.py
 test.ipynb
