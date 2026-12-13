@@ -30,16 +30,18 @@ def launch_research_graph(topic: str, on_stage=None):
 
             task = event["data"]
             node_name = task["name"]
+            error_message = None
 
-            if "error" in task:
+            if task.get("error") is not None:
                 phase = "failed"
+                error_message = task["error"]
             elif "result" in task:
                 phase = "completed"
             else:
                 phase = "started"
 
             if on_stage:
-                on_stage(node_name, phase)
+                on_stage(node_name, phase, error_message)
 
         final_state = research_graph.get_state(research_config)
         report = final_state.values.get("final_report")

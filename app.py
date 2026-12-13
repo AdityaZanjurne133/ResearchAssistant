@@ -155,7 +155,7 @@ if st.session_state.research_started and st.session_state.article is None:
         "finalize_report": "Finalizing research article"
     }
 
-    def update_stage(node_name, phase):
+    def update_stage(node_name, phase, error_message=None):
         label = node_labels.get(
             node_name,
             node_name.replace("_", " ").title()
@@ -167,7 +167,8 @@ if st.session_state.research_started and st.session_state.article is None:
             active_nodes.discard(label)
 
         if phase == "failed":
-            stage_display.error(f"Failed: {label}")
+            # stage_display.error(f"Failed: {label}")
+            print(f"\n[STREAMLIT ERROR]: Failed: {label}\nMessage: {error_message}")
 
         elif active_nodes:
             stage_display.write(
@@ -201,7 +202,8 @@ if st.session_state.research_started and st.session_state.article is None:
             state="error",
             expanded=True
         )
-        st.error(str(e))
+        print(f"\n[STREAMLIT ERROR]: {str(e)}\n")
+        st.error("OOPS! Something went wrong on server side. Please try again later.")
         st.session_state.research_started = False
 
 
