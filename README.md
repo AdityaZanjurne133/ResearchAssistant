@@ -56,6 +56,55 @@ Research Assistant builds upon this approach to automate the research-to-writing
 | User Interface | Streamlit |
 | Data Validation | Pydantic |
 
+## 📁 Project Structure
+
+```text
+ResearchAssistant/
+├── assets/
+│   ├── DejaVuSans-Bold.ttf
+│   ├── DejaVuSans-BoldOblique.ttf
+│   ├── DejaVuSans-Oblique.ttf
+│   ├── DejaVuSans.ttf
+│   ├── STORM_PAPER.png
+│   └── demo_thumbnail.png
+├── src/
+│   ├── graphs/
+│   │   ├── analysts.py
+│   │   ├── interview.py
+│   │   └── research.py
+│   ├── nodes/
+│   │   ├── analysts.py
+│   │   ├── interview.py
+│   │   └── research.py
+│   ├── prompts/
+│   │   ├── analysts.py
+│   │   ├── interview.py
+│   │   └── research.py
+│   ├── schemas/
+│   │   ├── analysts.py
+│   │   ├── interview.py
+│   │   └── research.py
+│   ├── tools/
+│   │   ├── analysts.py
+│   │   ├── interview.py
+│   │   └── research.py
+│   ├── __init__.py
+│   ├── config.py
+│   ├── history.py
+│   ├── output_validation.py
+│   ├── pdf_export.py
+│   └── utils.py
+├── .gitignore
+├── .python-version
+├── app.py
+├── launch.py
+├── LICENSE
+├── pyproject.toml
+├── README.md
+├── requirements.txt
+└── uv.lock
+```
+
 ## 🚀 Getting Started
 
 ### 📋 Prerequisites
@@ -116,9 +165,19 @@ streamlit run app.py
 
 ## 🗺️ Roadmap
 
-- [ ] Improve source relevance and retrieval quality.
-- [ ] Introduce source credibility and reliability assessment.
-- [ ] Strengthen claim-to-source verification.
+- [ ] **Evaluation**
+  - Generate test cases to evaluate the Research Assistant on:
+    - Faithfulness: Whether generated claims are supported by the provided context.
+    - Answer relevancy: Whether the generated answer addresses the user's question.
+    - Context precision: Whether the retrieved context contains relevant information.
+    - Context recall: Whether the retrieved context contains the information needed to answer.
+
+- [ ] **Asynchronous Production Monitoring**
+  - Track which sources support individual generated claims.
+  - Log retrieved contexts and generated outputs with appropriate data retention controls.
+  - Run faithfulness evaluations asynchronously on a sampled percentage of production outputs.
+  - Set up alerts when faithfulness scores begin to deteriorate.
+
 - [ ] Support different article formats, lengths, and writing styles.
 - [ ] Enable Markdown export.
 - [ ] Introduce iterative research to identify and fill information gaps.
