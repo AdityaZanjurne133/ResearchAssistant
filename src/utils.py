@@ -1,3 +1,5 @@
+from tavily import TavilyClient
+
 from datetime import datetime, timezone
 import json
 import re
@@ -16,6 +18,8 @@ def get_google_llm_response_content(response):
     return response.content[0]["text"]
 
 logs_file_path = os.path.join(BASE_PROJECT_PATH, "logs/llm_usage.jsonl")
+traces_file_path = os.path.join(BASE_PROJECT_PATH, "logs/traces.jsonl")
+client = TavilyClient()
 # open(logs_file_path, "w").close()
 
 def extract_llm_metadata(response):
@@ -50,6 +54,50 @@ def log_llm_usage(
 
     with open(filename, "a", encoding="utf-8") as f:
         f.write(json.dumps(metadata) + "\n")
+
+def tavily_web_search_and_extract(query: str):
+
+    # Step 1: Search
+    search_results = client.search(
+        query=query,
+        search_depth="advanced",
+        max_results=10
+    )
+
+    # Step 2: Filter relevant URLs
+    relevant_urls = [
+        result["url"]
+        for result in sorted(
+            search_results["results"],
+            key=lambda x: x["score"],
+            reverse=True
+        )
+        if result["score"] > 0.5
+    ]
+
+    # Step 3: Extract relevant content
+    extracted = client.extract(
+        urls=relevant_urls[:3],
+        query=query,
+        extract_depth="advanced",
+        format="markdown",
+        chunks_per_source=3
+    )
+
+    return extracted
+
+def log_question_context_answer(model_name: str, question: str, context: list, answer: str):
+    """Append the question, extracted context and the generated answer into a trace file."""
+    # model_name = response.response_metadata.get("model_name")
+
+    trace = {}
+    trace["model_name"] = model_name
+    trace["question"] = question
+    trace["context"] = context
+    trace["answer"] = answer
+
+    with open(file=traces_file_path, mode="a", encoding="utf-8") as f:
+        f.write(json.dumps(trace) + "\n")
 
 def format_sources(text):
     # Remove source lines that don't contain an HTTPS URL

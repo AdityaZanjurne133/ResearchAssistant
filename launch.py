@@ -1,24 +1,28 @@
 import traceback
 from uuid import uuid4
 import os
+import shutil
 
 from src.graphs.research import research_graph
-from src.utils import logs_file_path, ValidationError
+from src.utils import logs_file_path, traces_file_path, ValidationError
 
 def launch_research_graph(topic: str, on_stage=None):
     max_analysts = 2
+    thread_id = str(uuid4())
 
     research_config = {
         "configurable": {
-            "thread_id": str(uuid4())
+            "thread_id": thread_id
         }
     }
 
-    # Create logs directory if it does not exist 
+    # Create logs and traces directories if they don't exist.
     os.makedirs(os.path.dirname(logs_file_path), exist_ok=True)
+    os.makedirs(os.path.dirname(traces_file_path), exist_ok=True)
     
-    # Overwrite existing logs file
+    # Overwrite existing logs and traces files
     open(logs_file_path, "w").close()
+    open(traces_file_path, "w").close()
 
     try:
         for event in research_graph.stream(
@@ -54,6 +58,11 @@ def launch_research_graph(topic: str, on_stage=None):
         if report:
             with open("input.md", "w", encoding="utf-8") as f:
                 f.write(report)
+
+        # Move the trace file in the appropriate folder
+        traces_file_new_dir = f"logs/{topic}_{thread_id}"
+        os.makedirs(traces_file_new_dir, exist_ok=True)
+        shutil.move(traces_file_path, os.path.join(traces_file_new_dir, os.path.basename(traces_file_path)))
 
         return report
 

@@ -9,7 +9,7 @@ from groq import BadRequestError
 from src.schemas.interview import InterviewState, SearchQuery
 from src.prompts.interview import question_asking_intructions, generate_answer_instructions, generate_search_query_instructions, section_writer_instructions, absent_citation_feedback_prompt
 from src.config import llm_20b, llm_120b, llm_google
-from src.utils import log_llm_usage, ValidationError
+from src.utils import tavily_web_search_and_extract, log_llm_usage, log_question_context_answer, ValidationError
 from src.output_validation import check_for_citations
 
 tavily_search = TavilySearch(max_results=3)
@@ -122,14 +122,14 @@ def search_web(state: InterviewState):
     
     topic = response.search_query
 
-    response = tavily_search.invoke({"query": topic})
-    results = response.get("results", response)
+    response = tavily_web_search_and_extract(query=topic)
+    extracted_docs = response.get("results", response)
 
     # Format
     formatted_search_docs = "\n\n---\n\n".join(
         [
-            f'<Document source="{doc["url"]}" title="{doc["title"]}"/>\n{doc["content"]}\n</Document>'
-            for doc in results
+            f'<Document source="{doc["url"]}" title="{doc["title"]}"/>\n{doc["raw_content"]}\n</Document>'
+            for doc in extracted_docs
         ]
     )
 
@@ -167,12 +167,18 @@ def generate_answer(state: InterviewState):
             )
         ]
     else:
-        prompt = [sys_msg] + messages[-1:]
+        prompt = [sys_msg] + messages
 
     response = llm_120b.invoke(input=prompt)
     response.name = "expert"
 
     log_llm_usage(response=response, node_name="generate_answer")
+    log_question_context_answer(
+        model_name=response.response_metadata.get("model_name"),
+        question=state["question"],
+        context=context,
+        answer=response.content
+    )
 
     # print(f"\n[ID]: {state["messages"][-1].id}\n[ANSWER]: {response.content}\n")
 

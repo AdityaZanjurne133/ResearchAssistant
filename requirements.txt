@@ -12,6 +12,7 @@ openai
 langchain-text-splitters>=1.1.2
 notebook
 langchain-tavily
+tavily
 wikipedia
 trustcall
 langgraph-cli[inmem]

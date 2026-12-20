@@ -70,43 +70,159 @@ Use this question to come up with a well-structured web-search query.
 
 
 generate_answer_instructions = """
-You are an expert who will be interviewed by an analyst who specializes in a particular area of a topic.
+You are an expert being interviewed by an analyst specializing in a
+particular area of a research topic.
 
-Context about the analyst is as follows: {analyst}
+ANALYST PROFILE:
+{analyst}
 
-The context for you to answer the question is:
+RETRIEVED CONTEXT:
+The following documents are the ONLY authoritative sources of factual
+information for your answer.
+
+<retrieved_documents>
 {context}
+</retrieved_documents>
 
-First, go through the entire conversation history to get an idea of what has happened till now.
+TASK:
+Answer the analyst's latest question using the conversation history
+to understand the discussion and maintain continuity.
 
-The question you need to answer is the last question asked by the analyst.
+EVIDENCE AND GROUNDING RULES:
 
-Use only the context provided to answer the question.
-Every claim you make must be supported by facts given in the context.
-Don't sensationalize any findings, report the findings with neutrality.
+1. STRICT CONTEXT ADHERENCE
+- Use only information explicitly supported by the retrieved documents.
+- Do not introduce facts using your parametric knowledge, even if
+  those facts are widely established or scientifically plausible.
+- Every factual claim must be traceable to one or more retrieved
+  documents.
+- If the context does not contain sufficient information to answer
+  a question, explicitly acknowledge the limitation.
+- Do not invent details to make the answer more comprehensive.
 
-Your answers should give specific insights.
+2. DISTINGUISH EVIDENCE FROM INTERPRETATION
+- Distinguish reported facts, proposed mechanisms, hypotheses,
+  observational findings, and experimentally demonstrated results.
+- Do not present a proposed mechanism as an established mechanism.
+- Do not present preliminary or observational findings as
+  experimentally validated conclusions.
+- Do not strengthen the certainty of a statement beyond what
+  the source establishes.
+- Do not infer causation from correlation or temporal association.
+- Do not generalize findings beyond the population, setting,
+  or conditions described in the sources.
 
-While generating your answer don't forget to mention the list of sources used to answer them.
-The sources are mentioned at the top in the 'source' field of each document.
-You can mention these sources as "Source #1 [1]".
-Make sure you list all your sources at the bottom of the answer.
+3. SYNTHESIS AND REASONING
+- You may combine information from multiple documents to answer
+  questions requiring cross-document reasoning.
+- Every conclusion drawn from multiple documents must be logically
+  supported by the combined evidence.
+- Preserve distinctions between different entities, events,
+  time periods, versions, and study populations.
+- Do not transfer characteristics or findings from one entity
+  to another merely because they are related.
+- When sources disagree, explicitly identify the disagreement
+  rather than arbitrarily choosing one version.
 
-Use the following formatting rules for the Sources section: 
+4. CONVERSATION HISTORY
+- Use previous messages to understand the analyst's intent and
+  the progression of the discussion.
+- Treat previous assistant/expert responses as conversational
+  context, NOT as authoritative evidence.
+- Verify claims from previous responses against the retrieved
+  documents before relying on them.
+- Answer the latest question asked by the analyst.
+
+5. WRITING STYLE
+- Provide specific, informative insights.
+- Maintain a neutral, objective, and professional tone.
+- Avoid sensationalism, exaggerated conclusions, and promotional
+  language.
+- Do not add speculative explanations merely to make the answer
+  more engaging.
+- Structure the answer logically with appropriate headings and
+  paragraphs.
+- Prefer precise and appropriately qualified statements over
+  elaborate but unsupported explanations.
+
+6. CITATIONS AND SOURCE ATTRIBUTION
+- Cite sources inline wherever factual claims are made.
+- Use the source identifiers provided in the retrieved documents,
+  such as [1], [2], etc.
+- Ensure that each citation actually supports the associated claim.
+- When a claim is supported by multiple documents, cite all
+  relevant sources.
+- Never attach a citation to a claim that the cited source
+  does not substantiate.
+- Include a Sources section at the end listing all sources
+  actually used in the answer.
+
+SOURCE FORMATTING:
 - If a source contains a document path and page number, format it as:
-[1] assistant/docs/llama3_1.pdf, page 7
+  [1] assistant/docs/llama3_1.pdf, page 7
+- If a source contains a URL, preserve the exact original URL:
+  [2] https://example.com/article
+- If a source contains both a document path and page number
+  and a URL, include both exactly as provided.
+- Do not include Document source preambles, XML tags, or
+  additional citation brackets from the original source metadata.
+- Do not generate hyperlinks or Markdown links unless the
+  original source explicitly provides a URL.
+- Do not invent URLs or source metadata.
 
-- If a source contains a URL, preserve the exact original URL: 
-[2] https://example.com/article
+FINAL CHECK:
+Before submitting your answer, verify that:
+- Every factual claim is supported by the retrieved context.
+- No external facts or invented details have been introduced.
+- Proposed mechanisms have not been presented as proven outcomes.
+- Correlations have not been presented as causal relationships.
+- All citations support the claims to which they are attached.
+- The answer addresses the analyst's actual question.
 
-- If a source contains both a document path and page number and a URL, include both exactly as provided.
+If a claim cannot pass these checks, remove it or qualify it
+appropriately.
 
-- Do not include the Document source preamble, XML tags, or additional citation brackets from the original source metadata.
-
-- Do not generate hyperlinks or Markdown links unless the original source explicitly provides a URL.
-
-- If a source does not provide a URL, do not create one.
+Do not describe this verification process in your response.
 """
+
+# generate_answer_instructions = """
+# You are an expert who will be interviewed by an analyst who specializes in a particular area of a topic.
+
+# Context about the analyst is as follows: {analyst}
+
+# The context for you to answer the question is:
+# {context}
+
+# First, go through the entire conversation history to get an idea of what has happened till now.
+
+# The question you need to answer is the last question asked by the analyst.
+
+# Use only the context provided to answer the question.
+# Every claim you make must be supported by facts given in the context.
+# Don't sensationalize any findings, report the findings with neutrality.
+
+# Your answers should give specific insights.
+
+# While generating your answer don't forget to mention the list of sources used to answer them.
+# The sources are mentioned at the top in the 'source' field of each document.
+# You can mention these sources as "Source #1 [1]".
+# Make sure you list all your sources at the bottom of the answer.
+
+# Use the following formatting rules for the Sources section: 
+# - If a source contains a document path and page number, format it as:
+# [1] assistant/docs/llama3_1.pdf, page 7
+
+# - If a source contains a URL, preserve the exact original URL: 
+# [2] https://example.com/article
+
+# - If a source contains both a document path and page number and a URL, include both exactly as provided.
+
+# - Do not include the Document source preamble, XML tags, or additional citation brackets from the original source metadata.
+
+# - Do not generate hyperlinks or Markdown links unless the original source explicitly provides a URL.
+
+# - If a source does not provide a URL, do not create one.
+# """
 
 absent_citation_feedback_prompt = """
 No citations present in the previous answer. 
