@@ -1,4 +1,5 @@
 from tavily import TavilyClient
+from urllib.parse import urlparse
 
 from datetime import datetime, timezone
 import json
@@ -11,6 +12,9 @@ load_dotenv()
 BASE_PROJECT_PATH = os.getenv("BASE_PROJECT_PATH")
 
 class ValidationError(Exception):
+    pass
+
+class ValidationError_Retry(Exception):
     pass
 
 # Extract text from the response and return text only.
@@ -55,6 +59,24 @@ def log_llm_usage(
     with open(filename, "a", encoding="utf-8") as f:
         f.write(json.dumps(metadata) + "\n")
 
+def validate_urls(urls: list[str]) -> list[str]:
+    valid_urls = []
+
+    for url in urls:
+        try:
+            parsed = urlparse(url)
+
+            if (
+                parsed.scheme in ("http", "https")
+                and parsed.netloc
+            ):
+                valid_urls.append(url)
+
+        except Exception:
+            continue
+
+    return list(dict.fromkeys(valid_urls))
+
 def tavily_web_search_and_extract(query: str):
 
     # Step 1: Search
@@ -63,6 +85,13 @@ def tavily_web_search_and_extract(query: str):
         search_depth="advanced",
         max_results=10
     )
+
+    print("\nSearch results:")
+    for result in search_results["results"]:
+        print(
+            f"Score: {result.get("score")},",
+            f"URL: {result.get("url")}"
+        )
 
     # Step 2: Filter relevant URLs
     relevant_urls = [
@@ -74,6 +103,19 @@ def tavily_web_search_and_extract(query: str):
         )
         if result["score"] > 0.5
     ]
+
+    if len(relevant_urls) == 0:
+        raise ValidationError_Retry("URLs found have irrelevant content. Please try a different search query.")
+
+    print("\nRelevant URLs:")
+    for url in relevant_urls:
+        print(f"URL: {repr(url)}")
+
+    relevant_urls = validate_urls(relevant_urls)
+
+    if not relevant_urls:
+        print("No valid URLs found.")
+        return None
 
     # Step 3: Extract relevant content
     extracted = client.extract(

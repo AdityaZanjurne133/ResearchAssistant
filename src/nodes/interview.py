@@ -9,7 +9,7 @@ from groq import BadRequestError
 from src.schemas.interview import InterviewState, SearchQuery
 from src.prompts.interview import question_asking_intructions, generate_answer_instructions, generate_search_query_instructions, section_writer_instructions, absent_citation_feedback_prompt
 from src.config import llm_20b, llm_120b, llm_google
-from src.utils import tavily_web_search_and_extract, log_llm_usage, log_question_context_answer, ValidationError
+from src.utils import tavily_web_search_and_extract, log_llm_usage, log_question_context_answer, ValidationError, ValidationError_Retry
 from src.output_validation import check_for_citations
 
 tavily_search = TavilySearch(max_results=3)
@@ -102,33 +102,103 @@ def search_wikipedia(state: InterviewState):
     return {"context": [formatted_search_docs]}
 
 def search_web(state: InterviewState):
-    """Node to search the web and get context related to the topic."""
+    """Search the web and retrieve relevant webpage content."""
+
     print("\n[NODE]: search_web\n")
 
-    structured_llm = llm_google.with_structured_output(SearchQuery, method="json_schema")
-    prompt = [SystemMessage(content=generate_search_query_instructions)] + state["messages"][-1:]
-    
-    try:
-        response = structured_llm.invoke(input=prompt)
+    MAX_QUERY_ATTEMPTS = 3
 
-    except BadRequestError as e:
-        print(f"\n[ERROR]: Structured output failed: {e}\n")
-        print(f"\n[INPUT PROMPT]: {prompt}\n")
+    structured_llm = llm_20b.with_structured_output(
+        SearchQuery,
+        method="json_schema"
+    )
 
-        # Fallback to JSON mode
-        fallback_llm = llm_20b.with_structured_output(SearchQuery, method="json_schema")
+    prompt = [
+        SystemMessage(content=generate_search_query_instructions),
+        state["messages"][-1]
+    ]
 
-        response = fallback_llm.invoke(input=prompt)
-    
-    topic = response.search_query
+    retry_feedback = None
+    extracted_docs = None
 
-    response = tavily_web_search_and_extract(query=topic)
-    extracted_docs = response.get("results", response)
+    for attempt in range(1, MAX_QUERY_ATTEMPTS + 1):
 
-    # Format
+        print(f"\n[SEARCH ATTEMPT]: {attempt}\n")
+
+        # Step 1: Generate search query
+        try:
+            current_prompt = prompt.copy()
+
+            if retry_feedback:
+                current_prompt.append(
+                    HumanMessage(
+                        content=
+                            "Your previous search query failed validation.\n"
+                            f"Previous query: {previous_query}\n"
+                            f"Reason for failure: {retry_feedback}\n\n"
+                            "Generate a different search query. "
+                            "Address the failure reason."
+                    )
+                )
+
+            try:
+                response = structured_llm.invoke(input=current_prompt)
+
+            except BadRequestError as e:
+                print(f"\n[ERROR]: Google structured output failed: {e}\n")
+
+                fallback_llm = llm_google.with_structured_output(
+                    SearchQuery,
+                    method="json_schema"
+                )
+
+                response = fallback_llm.invoke(input=current_prompt)
+
+            topic = response.search_query
+            previous_query = topic
+
+            print(f"\n[TAVILY QUERY]: {topic}\n")
+
+        except Exception as e:
+            print(f"\n[ERROR]: Query generation failed: {e}\n")
+            raise
+
+        # Step 2: Search and extract
+        try:
+            result = tavily_web_search_and_extract(query=topic)
+
+            extracted_docs = result.get("results", result)
+
+            if not extracted_docs:
+                raise ValidationError_Retry(
+                    "No documents were successfully extracted."
+                )
+
+            # Validation successful
+            break
+
+        except ValidationError_Retry as e:
+
+            retry_feedback = str(e)
+
+            print(
+                f"\n[VALIDATION FAILED]: {retry_feedback}\n"
+            )
+
+            if attempt == MAX_QUERY_ATTEMPTS:
+                raise RuntimeError(
+                    f"Web search failed after {attempt} attempts. "
+                    f"Last validation error: {retry_feedback}"
+                ) from e
+
+    # Step 3: Format documents
     formatted_search_docs = "\n\n---\n\n".join(
         [
-            f'<Document source="{doc["url"]}" title="{doc["title"]}"/>\n{doc["raw_content"]}\n</Document>'
+            (
+                f'<Document source="{doc["url"]}" '
+                f'title="{doc["title"]}"/>\n'
+                f'{doc["raw_content"]}\n</Document>'
+            )
             for doc in extracted_docs
         ]
     )
@@ -188,9 +258,13 @@ def answer_validation_check(state: InterviewState):
     """Node that performs validation checks on the answer generated"""
     print("\n[NODE]: answer_validation_check\n")
 
-    answer = state["messages"][-1].content
+    message = state["messages"][-1]
+    answer = message.content
 
     if not check_for_citations(text=answer):
+        # Mark the message as invalid
+        message.additional_kwargs["is_valid"] = False
+
         if state["reprompts"] < state["max_reprompts"]:
             return {
                 "is_valid": False,
@@ -204,6 +278,8 @@ def answer_validation_check(state: InterviewState):
                 "feedback": "Could not generate a well-cited article",
                 "previous_answer": answer
             }
+
+    message.additional_kwargs["is_valid"] = True
 
     return {
         "is_valid": True,
@@ -253,7 +329,13 @@ def continue_interview(state: InterviewState, name: str = "expert"):
     messages = state["messages"]
     max_num_turns = state.get("max_num_turns",2)
 
-    entity_messages = [m for m in messages if isinstance(m, AIMessage) and m.name == name]
+    entity_messages = [
+        m 
+        for m in messages 
+        if isinstance(m, AIMessage) 
+            and m.name == name 
+            and m.additional_kwargs.get("is_valid")
+    ]
 
     print("Num of messages and max turns:", len(entity_messages), max_num_turns)
 
