@@ -59,12 +59,20 @@ def launch_research_graph(topic: str, on_stage=None):
             with open("input.md", "w", encoding="utf-8") as f:
                 f.write(report)
 
+        introduction = final_state.values.get("introduction")
+        body = final_state.values.get("content")
+        conclusion = final_state.values.get("conclusion")
+
         # Move the trace file in the appropriate folder
         traces_file_new_dir = f"logs/{topic}_{thread_id}"
         os.makedirs(traces_file_new_dir, exist_ok=True)
         shutil.move(traces_file_path, os.path.join(traces_file_new_dir, os.path.basename(traces_file_path)))
 
-        return report
+        return {
+            "introduction": introduction,
+            "body": body,
+            "conclusion": conclusion
+        }
 
     except Exception:
         traceback.print_exc()

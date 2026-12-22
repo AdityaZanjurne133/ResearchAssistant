@@ -51,7 +51,12 @@ def write_report(state: ResearchGraphState):
     print("\nReport Body:")
     print(response.content)
 
-    return {"content": response.content}
+    final_content = response.content
+
+    if final_content.startswith("## Insights"):
+        final_content = final_content.strip("## Insights")
+
+    return {"content": final_content}
 
 def write_introduction(state: ResearchGraphState):
     """Node to write the introduction for the final report"""
@@ -90,8 +95,6 @@ def finalize_report(state: ResearchGraphState):
     print("\n[NODE]: finalize_report\n")
 
     content = state["content"]
-    if content.startswith("## Insights"):
-        content = content.strip("## Insights")
     
     sources = None
 

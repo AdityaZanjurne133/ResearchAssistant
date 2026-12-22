@@ -1,7 +1,7 @@
 
 import streamlit as st
 from launch import launch_research_graph
-from src.utils import format_final_markdown
+from src.utils import format_final_markdown, concat_article
 from src.history import (
     initialize_history_db,
     save_research,
@@ -68,21 +68,23 @@ def run_research(topic: str):
 # Article rendering
 # -------------------------
 
-def render_article(article: str):
+def render_article(article: dict):
     mapped_pieces, mapped_sources = format_final_markdown(
-        article=article
+        article=article["body"] + article["conclusion"]
     )
 
+    st.markdown(article["introduction"])
     for i, piece in mapped_pieces.items():
-        st.markdown(piece)
 
         sources = mapped_sources.get(i)
 
         if sources:
+            st.markdown(piece)
             with st.expander("View paragraph sources"):
                 for url in sources.splitlines():
                     if url.strip():
                         st.markdown(f"- {url.strip()}")
+    st.markdown(article["conclusion"])
 
 
 # -------------------------
@@ -141,9 +143,13 @@ with st.sidebar:
                 record = get_research_by_id(research_id)
 
                 if record:
-                    _, saved_topic, saved_article, _ = record
+                    _, saved_topic, saved_introduction, saved_body, saved_conclusion, _ = record
 
-                    st.session_state.article = saved_article
+                    st.session_state.article = {
+                        "introduction": saved_introduction,
+                        "body": saved_body,
+                        "conclusion": saved_conclusion
+                    }
                     st.session_state.topic = saved_topic
                     st.session_state.research_started = False
                     st.session_state.selected_history_id = research_id
@@ -177,7 +183,7 @@ topic = st.text_input(
 if st.session_state.article:
     pdf_bytes = build_article_pdf(
         topic=st.session_state.topic,
-        article=st.session_state.article
+        article=concat_article(st.session_state.article)
     )
 
     filename = re.sub(
@@ -271,7 +277,10 @@ if st.session_state.research_started and st.session_state.article is None:
             on_stage=update_stage
         )
 
-        if not isinstance(result, str) or not result.strip():
+        if not isinstance(result, dict) \
+        or not result.get("introduction", None) or not isinstance(result["introduction"], str) or not result["introduction"].strip()\
+        or not result.get("body", None) or not isinstance(result["body"], str) or not result["body"].strip()\
+        or not result.get("conclusion", None) or not isinstance(result["conclusion"], str) or not result["conclusion"].strip():
             raise ValueError("Article generation returned an empty result.")
 
         st.session_state.article = result
@@ -286,7 +295,9 @@ if st.session_state.research_started and st.session_state.article is None:
         try:
             research_id = save_research(
                 topic=st.session_state.topic,
-                article=result
+                introduction=result["introduction"],
+                body=result["body"],
+                conclusion=result["conclusion"]
             )
 
             st.session_state.selected_history_id = research_id
@@ -325,7 +336,7 @@ if st.session_state.article:
     # Generate PDF
     pdf_bytes = build_article_pdf(
         topic=st.session_state.topic,
-        article=st.session_state.article
+        article=concat_article(st.session_state.article)
     )
 
     # Create a safe filename

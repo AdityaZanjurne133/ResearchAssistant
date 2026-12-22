@@ -10,7 +10,7 @@ load_dotenv()
 
 BASE_PROJECT_PATH = os.getenv("BASE_PROJECT_PATH")
 
-DB_PATH = os.path.join(BASE_PROJECT_PATH, "generated_articles", "research_history.db")
+DB_PATH = os.path.join(BASE_PROJECT_PATH, "generated_articles", "research_history_v2.db")
 
 
 def get_connection():
@@ -22,26 +22,28 @@ def initialize_history_db():
 
     with get_connection() as conn:
         conn.execute("""
-            CREATE TABLE IF NOT EXISTS research_history (
+            CREATE TABLE IF NOT EXISTS research_history_v2 (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 topic TEXT NOT NULL,
-                article TEXT NOT NULL,
+                introduction TEXT NOT NULL,
+                body TEXT NOT NULL,
+                conclusion TEXT NOT NULL,
                 created_at TEXT NOT NULL
             )
         """)
         conn.commit()
 
 
-def save_research(topic: str, article: str) -> int:
+def save_research(topic: str, introduction: str, body: str, conclusion: str) -> int:
     created_at = datetime.now().astimezone().isoformat(
         timespec="seconds"
     )
 
     with get_connection() as conn:
         cursor = conn.execute("""
-            INSERT INTO research_history (topic, article, created_at)
-            VALUES (?, ?, ?)
-        """, (topic, article, created_at))
+            INSERT INTO research_history_v2 (topic, introduction, body, conclusion, created_at)
+            VALUES (?, ?, ?, ?, ?)
+        """, (topic, introduction, body, conclusion, created_at))
 
         conn.commit()
         return cursor.lastrowid
@@ -51,7 +53,7 @@ def get_research_history():
     with get_connection() as conn:
         cursor = conn.execute("""
             SELECT id, topic, created_at
-            FROM research_history
+            FROM research_history_v2
             ORDER BY created_at DESC, id DESC
         """)
 
@@ -61,8 +63,8 @@ def get_research_history():
 def get_research_by_id(research_id: int):
     with get_connection() as conn:
         cursor = conn.execute("""
-            SELECT id, topic, article, created_at
-            FROM research_history
+            SELECT id, topic, introduction, body, conclusion, created_at
+            FROM research_history_v2
             WHERE id = ?
         """, (research_id,))
 

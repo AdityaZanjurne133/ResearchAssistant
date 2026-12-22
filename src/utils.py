@@ -26,6 +26,9 @@ traces_file_path = os.path.join(BASE_PROJECT_PATH, "logs/traces.jsonl")
 client = TavilyClient()
 # open(logs_file_path, "w").close()
 
+# Lambda function to concat all the values present in a dictionary
+concat_article = lambda article: "\n\n".join(map(str, article.values()))
+
 def extract_llm_metadata(response):
     """Extract model information, run ID, and token usage."""
 
@@ -142,7 +145,7 @@ def log_question_context_answer(model_name: str, question: str, context: list, a
     with open(file=traces_file_path, mode="a", encoding="utf-8") as f:
         f.write(json.dumps(trace) + "\n")
 
-def format_sources(text):
+def format_sources(text: str):
     # Remove source lines that don't contain an HTTPS URL
     text = re.sub(
         r'^\s*\[\d+\]\s+(?!https://)\S+.*\n?',
@@ -162,7 +165,7 @@ def format_sources(text):
         nonlocal counter
         counter += 1
         # print(match.group(1))
-        return f"{counter}. {match.group(1)}"
+        return f"\n{counter}. {match.group(1)}"
 
     # Match source links on separate lines
     text = re.sub(
