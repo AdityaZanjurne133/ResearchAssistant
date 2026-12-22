@@ -128,7 +128,7 @@ def tavily_web_search_and_extract(query: str):
 
     return extracted
 
-def log_question_context_answer(model_name: str, question: str, context: list, answer: str):
+def log_question_context_answer(model_name: str, question: str, context: list, answer: str, is_valid: bool):
     """Append the question, extracted context and the generated answer into a trace file."""
     # model_name = response.response_metadata.get("model_name")
 
@@ -137,6 +137,7 @@ def log_question_context_answer(model_name: str, question: str, context: list, a
     trace["question"] = question
     trace["context"] = context
     trace["answer"] = answer
+    trace["is_valid"] = is_valid
 
     with open(file=traces_file_path, mode="a", encoding="utf-8") as f:
         f.write(json.dumps(trace) + "\n")

@@ -243,12 +243,12 @@ def generate_answer(state: InterviewState):
     response.name = "expert"
 
     log_llm_usage(response=response, node_name="generate_answer")
-    log_question_context_answer(
-        model_name=response.response_metadata.get("model_name"),
-        question=state["question"],
-        context=context,
-        answer=response.content
-    )
+    # log_question_context_answer(
+    #     model_name=response.response_metadata.get("model_name"),
+    #     question=state["question"],
+    #     context=context,
+    #     answer=response.content
+    # )
 
     # print(f"\n[ID]: {state["messages"][-1].id}\n[ANSWER]: {response.content}\n")
 
@@ -265,6 +265,14 @@ def answer_validation_check(state: InterviewState):
         # Mark the message as invalid
         message.additional_kwargs["is_valid"] = False
 
+        log_question_context_answer(
+            model_name="deepseek-ai/DeepSeek-V4-Pro",
+            question=state["question"],
+            context=state["context"],
+            answer=message.content,
+            is_valid=message.additional_kwargs["is_valid"]
+        )
+
         if state["reprompts"] < state["max_reprompts"]:
             return {
                 "is_valid": False,
@@ -280,6 +288,14 @@ def answer_validation_check(state: InterviewState):
             }
 
     message.additional_kwargs["is_valid"] = True
+
+    log_question_context_answer(
+        model_name="deepseek-ai/DeepSeek-V4-Pro",
+        question=state["question"],
+        context=state["context"],
+        answer=message.content,
+        is_valid=message.additional_kwargs["is_valid"]
+    )
 
     return {
         "is_valid": True,
