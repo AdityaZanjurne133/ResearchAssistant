@@ -124,6 +124,7 @@ cd ResearchAssistant
 
 ```bash
 uv sync
+uv run python -m spacy download en_core_web_sm
 ```
 
 This creates a virtual environment and installs the project dependencies specified in `pyproject.toml`. The committed `uv.lock` file ensures reproducible dependency installations.
@@ -167,8 +168,6 @@ streamlit run app.py
 
 - [ ] **Evaluation**
   - Generate test cases to evaluate the Research Assistant on:
-    - Faithfulness: Whether generated claims are supported by the provided context.
-    - Answer relevancy: Whether the generated answer addresses the user's question.
     - Context precision: Whether the retrieved context contains relevant information.
     - Context recall: Whether the retrieved context contains the information needed to answer.
 
@@ -178,6 +177,7 @@ streamlit run app.py
   - Run faithfulness evaluations asynchronously on a sampled percentage of production outputs.
   - Set up alerts when faithfulness scores begin to deteriorate.
 
+- [ ] Create human annotated test set for the evaluator.
 - [ ] Support different article formats, lengths, and writing styles.
 - [ ] Enable Markdown export.
 - [ ] Introduce iterative research to identify and fill information gaps.

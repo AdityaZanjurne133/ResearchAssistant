@@ -1,0 +1,166 @@
+
+from langchain_core.messages import SystemMessage, HumanMessage
+
+from src.schemas.evaluation import CitationAssessment
+from src.prompts.evaluation.citation_evaluation import (
+    citation_evaluation_instructions
+)
+
+
+def format_evidence(documents: list[dict]) -> str:
+    """Format retrieved document versions for the evaluator."""
+
+    evidence_parts = []
+
+    for i, document in enumerate(documents):
+
+        evidence_id = (
+            f"trace_{document['trace_id']}_"
+            f"document_{document['document_id']}"
+        )
+
+        evidence_parts.append(
+            f"""
+<Evidence id="{evidence_id}">
+Source: {document['source']}
+Title: {document.get('title')}
+Trace question: {document.get('question')}
+
+Content:
+{document['content']}
+</Evidence>
+"""
+        )
+
+    return "\n\n".join(evidence_parts)
+
+
+def evaluate_citation(
+    sentence: str,
+    citation_url: str,
+    documents: list[dict],
+    llm
+) -> dict:
+    """Evaluate whether retrieved documents support an article sentence."""
+
+    if not documents:
+        return {
+            "citation_url": citation_url,
+            "verdict": "missing_evidence",
+            "reasoning": "No matching source documents were retrieved.",
+            "supporting_quotes": [],
+            "unsupported_aspects": []
+        }
+
+    structured_llm = llm.with_structured_output(
+        CitationAssessment
+    )
+
+    evidence = format_evidence(documents)
+
+    messages = [
+        SystemMessage(
+            content=citation_evaluation_instructions
+        ),
+        HumanMessage(
+            content=f"""
+Article claim:
+{sentence}
+
+Cited source URL:
+{citation_url}
+
+Retrieved source evidence:
+{evidence}
+
+Assess whether this source supports the article claim.
+"""
+        )
+    ]
+
+    assessment = structured_llm.invoke(messages)
+
+    return {
+        "citation_url": citation_url,
+        **assessment.model_dump()
+    }
+
+
+def evaluate_article_citations(
+    enriched_sentences: list[dict],
+    llm
+) -> list[dict]:
+    """Evaluate every sentence against each of its cited sources."""
+
+    evaluated_sentences = []
+
+    for sentence_record in enriched_sentences:
+
+        sentence = sentence_record["sentence"]
+        citation_assessments = []
+
+        for citation_url in sentence_record.get("citation_urls", []):
+
+            documents = sentence_record.get(
+                "evidence_by_citation", {}
+            ).get(citation_url, [])
+
+            assessment = evaluate_citation(
+                sentence=sentence,
+                citation_url=citation_url,
+                documents=documents,
+                llm=llm
+            )
+
+            citation_assessments.append(assessment)
+
+        evaluated_sentences.append({
+            **sentence_record,
+            "citation_assessments": citation_assessments
+        })
+
+    return evaluated_sentences
+
+
+def aggregate_sentence_verdict(assessments: list[dict]) -> str:
+
+    if not assessments:
+        return "not_evaluated"
+
+    verdicts = [a["verdict"] for a in assessments]
+
+    if "missing_evidence" in verdicts:
+        # Do not mistake unavailable evidence for unsupported claims.
+        if all(v == "missing_evidence" for v in verdicts):
+            return "not_evaluated"
+
+    if "supported" in verdicts:
+        return "supported"
+
+    if "partially_supported" in verdicts:
+        return "partially_supported"
+
+    if all(v in {"unsupported", "irrelevant"} for v in verdicts):
+        return "unsupported"
+
+    return "not_evaluated"
+
+
+def add_sentence_verdicts(
+    evaluated_sentences: list[dict]
+) -> list[dict]:
+
+    results = []
+
+    for sentence in evaluated_sentences:
+
+        verdict = aggregate_sentence_verdict(
+            sentence["citation_assessments"]
+        )
+
+        results.append({
+            **sentence,
+            "sentence_verdict": verdict
+        })
+
+    return results

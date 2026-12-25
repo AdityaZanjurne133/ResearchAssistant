@@ -28,3 +28,4 @@ Wikipedia-API
 python-dotenv
 reportlab
 markdown
+spacy
