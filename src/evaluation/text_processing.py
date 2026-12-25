@@ -114,13 +114,19 @@ def parse_article_body(body: str) -> list[dict]:
     """Parse an article into sections, paragraphs, and their cited sources."""
 
     heading_pattern = re.compile(
-        r"^\s*\**##\s+(.+?)\**\s*$",
+        r"^\s*##\s+(.+?)\s*$",
         re.MULTILINE
     )
 
+    # Supports:
+    # [1] https://example.com
+    # [1] Source title - https://example.com
+    # [1] [Source title](https://example.com)
     source_pattern = re.compile(
-        r"^\s*\[(\d+)\]\s+"
-        r"(?:\[[^\]]+\]\((https?://[^)]+)\)|(https?://\S+))\s*$",
+        r"^\s*\[(\d+)\]\s*"
+        r"(?:(.*?)\s*[-–—:]\s*)?"
+        r"(?:\[([^\]]+)\]\((https?://[^)\s]+)\)"
+        r"|(https?://\S+))\s*$",
         re.MULTILINE
     )
 
@@ -144,11 +150,23 @@ def parse_article_body(body: str) -> list[dict]:
 
         # 1. Build a source dictionary specific to this section.
         sources = {}
+        source_titles = {}
 
         for match in source_pattern.finditer(section_text):
 
             source_id = int(match.group(1))
-            url = match.group(2) or match.group(3)
+
+            # Determine source title and URL
+            if match.group(4):
+                # Markdown link format
+                title = match.group(3).strip()
+                url = match.group(4)
+
+            elif match.group(5):
+                # Plain URL or title - URL format
+                title = (match.group(2) or "").strip()
+                url = match.group(5)
+
             url = url.rstrip(".,;")
 
             if source_id in sources and sources[source_id] != url:
@@ -159,20 +177,25 @@ def parse_article_body(body: str) -> list[dict]:
 
             sources[source_id] = url
 
+            if title:
+                source_titles[source_id] = title
+
         # 2. Remove source-list entries.
         section_text = source_pattern.sub("", section_text)
 
         # 3. Split into paragraphs.
         paragraphs = re.split(r"\n\s*\n", section_text)
+
         parsed_paragraphs = []
 
-        for paragraph_id, paragraph in enumerate(paragraphs):
+        for paragraph in paragraphs:
 
             paragraph = paragraph.strip()
 
             if not paragraph:
                 continue
 
+            # 4. Extract citation IDs.
             citation_ids = []
 
             for match in citation_pattern.finditer(paragraph):
@@ -183,7 +206,7 @@ def parse_article_body(body: str) -> list[dict]:
 
             citation_ids = list(dict.fromkeys(citation_ids))
 
-            # 4. Resolve citations using this section's source dictionary.
+            # 5. Resolve citations using this section's source dictionary.
             citation_urls = []
             missing_sources = []
 
@@ -194,14 +217,20 @@ def parse_article_body(body: str) -> list[dict]:
                 else:
                     missing_sources.append(citation_id)
 
-            # Remove inline citation markers from paragraph text.
+            # Deduplicate URLs while preserving order.
+            citation_urls = list(dict.fromkeys(citation_urls))
+
+            # 6. Remove inline citation markers.
             clean_text = citation_pattern.sub("", paragraph).strip()
 
+            # Remove whitespace before punctuation.
+            clean_text = re.sub(r"\s+([.,;:!?])", r"\1", clean_text)
+
             parsed_paragraphs.append({
-                "paragraph_id": paragraph_id,
+                "paragraph_id": len(parsed_paragraphs),
                 "text": clean_text,
                 "citation_ids": citation_ids,
-                "citation_urls": list(dict.fromkeys(citation_urls)),
+                "citation_urls": citation_urls,
                 "missing_sources": missing_sources
             })
 
@@ -209,6 +238,7 @@ def parse_article_body(body: str) -> list[dict]:
             "section_id": i,
             "section_title": heading.group(1).strip(),
             "sources": sources,
+            "source_titles": source_titles,
             "paragraphs": parsed_paragraphs
         })
 

@@ -48,7 +48,8 @@ class CitationAssessment(BaseModel):
     verdict: Literal[
         "supported",
         "partially_supported",
-        "unsupported"
+        "unsupported",
+        "irrelevant"
     ] = Field(
         description="How well the provided source evidence supports the claim."
     )

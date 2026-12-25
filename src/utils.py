@@ -29,6 +29,19 @@ client = TavilyClient()
 # Lambda function to concat all the values present in a dictionary
 concat_article = lambda article: "\n\n".join(map(str, article.values()))
 
+# Matches:
+# [1] https://example.com
+# [1] Source title - https://example.com
+SOURCE_PATTERN = re.compile(
+    r"^\s*\[(\d+)\]\s*(.*?)\s*[-–—:]\s*(https?://\S+)\s*$"
+    r"|^\s*\[(\d+)\]\s*(https?://\S+)\s*$",
+    re.MULTILINE
+)
+
+CITATION_PATTERN = re.compile(
+    r"\[(\d+(?:\s*,\s*\d+)*)\]"
+)
+
 def extract_llm_metadata(response):
     """Extract model information, run ID, and token usage."""
 
@@ -146,77 +159,120 @@ def log_question_context_answer(model_name: str, question: str, context: list, a
         f.write(json.dumps(trace) + "\n")
 
 def format_sources(text: str):
-    # Remove source lines that don't contain an HTTPS URL
-    text = re.sub(
-        r'^\s*\[\d+\]\s+(?!https://)\S+.*\n?',
-        '',
-        text,
-        flags=re.MULTILINE
-    )
-    
-    # Remove inline citation markers
-    # text = re.sub(r'【\d+】', '', text)
-    text = re.sub(r'\[\d+(?:\s*,\s*\d+)*\]?', '', text)
 
-    # Replace source labels [2], [3], etc. with sequential numbering
     counter = 0
 
-    def replace_number(match):
+    def replace_source(match):
         nonlocal counter
         counter += 1
-        # print(match.group(1))
-        return f"\n{counter}. {match.group(1)}"
 
-    # Match source links on separate lines
+        # Handle both source formats
+        if match.group(3):
+            title = match.group(2).strip()
+            url = match.group(3).rstrip(".,;")
+        else:
+            title = ""
+            url = match.group(5).rstrip(".,;")
+
+        label = title if title else url
+
+        return f"\n{counter}. [{label}]({url})"
+
+    # Format source entries
+    text = SOURCE_PATTERN.sub(replace_source, text)
+
+    # Remove malformed source-reference lines
     text = re.sub(
-        # r'^\[\d+\]\s+(https?://\S+)',
-        r'^\s+(https?://\S+)',
-        replace_number,
+        r"^\s*\[\d+\].*$",
+        "",
         text,
         flags=re.MULTILINE
     )
+
+    # Remove inline citation markers
+    text = CITATION_PATTERN.sub("", text)
+
+    # Remove alternative citation markers
+    text = re.sub(r"【\d+】", "", text)
 
     return text
 
 def map_sources_to_paragraphs(article: str = None):
-    pattern = re.compile(r"^(\d+)\.\s+(https?://\S+)", re.MULTILINE)
-    matches = list(pattern.finditer(article))
 
-    # print(f"Found {len(matches)} matches\n")
+    if not article:
+        return {}, {}
 
-    part_number = 0
-    mapped_sources = {}
+    # Extract source references
+    sources = {}
+
+    for match in SOURCE_PATTERN.finditer(article):
+
+        if match.group(3):
+            source_id = int(match.group(1))
+            url = match.group(3).rstrip(".,;")
+        else:
+            source_id = int(match.group(4))
+            url = match.group(5).rstrip(".,;")
+
+        sources[source_id] = url
+
+    # Remove source-reference lines
+    article_text = SOURCE_PATTERN.sub("", article)
+
+    # Remove malformed source-reference lines
+    article_text = re.sub(
+        r"^\s*\[\d+\].*$",
+        "",
+        article_text,
+        flags=re.MULTILINE
+    )
+
+    # Split into paragraphs
+    paragraphs = [
+        p.strip()
+        for p in re.split(r"\n\s*\n", article_text)
+        if p.strip()
+    ]
+
     mapped_pieces = {}
+    mapped_sources = {}
 
-    # Text before the first numbered link
-    if matches and matches[0].start() > 0:
-        mapped_pieces[part_number] = article[:matches[0].start()].strip()
+    for part_number, paragraph in enumerate(paragraphs):
 
-    urls = ""
-    for i, m in enumerate(matches):
-        number, url = m.group(1), m.group(2)
-        # The segment runs from the end of this match to the start of the next one
-        end = matches[i + 1].start() if i + 1 < len(matches) else len(article)
-        segment = article[m.end():end].strip()
+        mapped_pieces[part_number] = paragraph
 
-        urls += url+"\n"
-        if segment:
-            mapped_sources[part_number] = urls
-            urls = ""
+        citation_ids = {
+            int(source_id)
+            for group in CITATION_PATTERN.findall(paragraph)
+            for source_id in group.split(",")
+        }
 
-            part_number += 1
-            mapped_pieces[part_number] = segment
+        # Preserve citation order while deduplicating URLs
+        urls = list(dict.fromkeys(
+            sources[source_id]
+            for source_id in sorted(citation_ids)
+            if source_id in sources
+        ))
+
+        if urls:
+            mapped_sources[part_number] = "\n".join(urls)
 
     return mapped_pieces, mapped_sources
 
 def format_final_markdown(article: str = None):
-    # Read input
-    # with open("input.md", "r", encoding="utf-8") as f:
-    #     content = f.read()
 
-    # Transform
-    result = format_sources(article)
-    return map_sources_to_paragraphs(article=result)
+    if not article:
+        return {}, {}
+
+    # Map paragraphs using ORIGINAL article
+    mapped_pieces, mapped_sources = map_sources_to_paragraphs(
+        article=article
+    )
+
+    # Format article for display
+    formatted_article = format_sources(article)
+
+    return mapped_pieces, mapped_sources
 
     # Write output
     # with open("output.md", "w", encoding="utf-8") as f:

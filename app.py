@@ -8,6 +8,8 @@ from src.history import (
     get_research_history,
     get_research_by_id
 )
+from src.evaluation.article_evaluator import evaluate_article
+from src.evaluation.citation_evaluator import run_citation_evaluation
 from datetime import datetime
 import re
 from src.pdf_export import build_article_pdf
@@ -56,6 +58,15 @@ if "research_started" not in st.session_state:
 if "selected_history_id" not in st.session_state:
     st.session_state.selected_history_id = None
 
+if "article_evaluation" not in st.session_state:
+    st.session_state.article_evaluation = None
+
+if "citation_evaluation" not in st.session_state:
+    st.session_state.citation_evaluation = None
+
+if "trace_file_dir" not in st.session_state:
+    st.session_state.trace_file_dir = None
+
 # -------------------------
 # Backend
 # -------------------------
@@ -63,6 +74,113 @@ if "selected_history_id" not in st.session_state:
 def run_research(topic: str):
     return launch_research_graph(topic)
 
+# -------------------------
+# Article Evaluation
+# -------------------------
+
+def render_article_evaluation(evaluation):
+
+    st.subheader("Article Quality")
+
+    if not evaluation:
+        st.markdown("Article evaluation pending")
+        return
+
+    metrics = [
+        ("Interest Level", "interest_level"),
+        ("Coherence and Organization", "coherence_and_organization"),
+        ("Relevance and Focus", "relevance_and_focus"),
+        ("Broad Coverage", "broad_coverage")
+    ]
+
+    col1, col2 = st.columns(2)
+
+    for i, (label, key) in enumerate(metrics):
+        data = evaluation["evaluation"][key]
+
+        with [col1, col2][i % 2]:
+            st.metric(
+                label=label,
+                value=f"{data['score']}/5"
+            )
+
+            st.progress(data["score"] / 5)
+
+            with st.expander("View justification"):
+                st.write(data["justification"])
+    
+    st.metric(
+        "Average Article Score",
+        f"{evaluation['average_score']:.2f}/5"
+    )
+    st.metric(
+		"Article Word Count",
+		f"{evaluation['original_word_count']}"
+	)
+
+def render_citation_evaluation(evaluation):
+
+    st.subheader("Citation Support")
+
+    if not evaluation:
+        st.markdown("Citation evaluation pending")
+        return
+
+    # Coverage metrics
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Total Sentences",
+        evaluation["total_sentences"]
+    )
+
+    col2.metric(
+        "Evaluated Sentences",
+        evaluation["evaluated_sentences"]
+    )
+
+    col3.metric(
+        "Evaluation Coverage",
+        f"{evaluation['evaluation_coverage']:.1%}"
+    )
+
+    st.markdown("#### Sentence Support Distribution")
+
+    # Support counts
+    support_data = {
+        "Fully Supported": evaluation["fully_supported_sentences"],
+        "Partially Supported": evaluation["partially_supported_sentences"],
+        "Unsupported": evaluation["unsupported_sentences"]
+    }
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Fully Supported",
+        support_data["Fully Supported"],
+        f"{evaluation['fully_supported_rate']:.2%}"
+    )
+
+    col2.metric(
+        "Partially Supported",
+        support_data["Partially Supported"],
+        f"{evaluation['partially_supported_rate']:.2%}"
+    )
+
+    col3.metric(
+        "Unsupported",
+        support_data["Unsupported"],
+        f"{evaluation['unsupported_rate']:.2%}"
+    )
+
+    st.bar_chart(
+        support_data,
+        horizontal=True
+    )
+
+    st.caption(
+        f"Not evaluated: {evaluation['not_evaluated_sentences']}"
+    )
 
 # -------------------------
 # Article rendering
@@ -86,6 +204,76 @@ def render_article(article: dict):
                         st.markdown(f"- {url.strip()}")
     st.markdown(article["conclusion"])
 
+def render_evaluation():
+
+    st.divider()
+    st.header("Evaluation Report")
+
+    article_evaluation = st.session_state.article_evaluation
+    citation_evaluation = st.session_state.citation_evaluation
+
+    # Show button only when at least one evaluation is missing
+    if article_evaluation is None or citation_evaluation is None:
+
+        if st.button(
+            "📊 Compute Evaluations",
+            type="primary",
+            use_container_width=True
+        ):
+
+            # Article evaluation
+            if st.session_state.article_evaluation is None:
+
+                try:
+                    with st.spinner("Evaluating article quality..."):
+
+                        st.session_state.article_evaluation = evaluate_article(
+                            article=concat_article(st.session_state.article)
+                        )
+
+                    st.toast("Article evaluation completed!")
+
+                except Exception as e:
+                    st.error(f"Article evaluation failed: {e}")
+
+            # Citation evaluation
+            if st.session_state.citation_evaluation is None:
+
+                try:
+                    trace_file_dir = st.session_state.trace_file_dir
+
+                    if not trace_file_dir:
+                        st.warning(
+                            "Citation evaluation cannot be performed: "
+                            "trace directory is unavailable."
+                        )
+                    else:
+                        with st.spinner("Evaluating citation support..."):
+
+                            st.session_state.citation_evaluation = (
+                                run_citation_evaluation(
+                                    body=st.session_state.article["body"],
+                                    trace_file_dir=trace_file_dir
+                                )
+                            )
+
+                        st.toast("Citation evaluation completed!")
+
+                except Exception as e:
+                    st.error(f"Citation evaluation failed: {e}")
+
+    # Render evaluation results
+    with st.container(border=True):
+
+        render_article_evaluation(
+            st.session_state.article_evaluation
+        )
+
+        st.divider()
+
+        render_citation_evaluation(
+            st.session_state.citation_evaluation
+        )
 
 # -------------------------
 # Sidebar
@@ -103,6 +291,12 @@ with st.sidebar:
         st.session_state.research_started = False
         st.session_state.selected_history_id = None
         st.session_state.topic_input = ""
+
+        # Reset evaluations
+        st.session_state.article_evaluation = None
+        st.session_state.citation_evaluation = None
+        st.session_state.trace_file_dir = None
+        
         st.rerun()
 
     st.divider()
@@ -154,6 +348,11 @@ with st.sidebar:
                     st.session_state.research_started = False
                     st.session_state.selected_history_id = research_id
                     st.session_state.topic_input = saved_topic
+
+                    # Reset evaluations for the selected historical article
+                    st.session_state.article_evaluation = None
+                    st.session_state.citation_evaluation = None
+                    st.session_state.trace_file_dir = None
 
                     st.rerun()
 
@@ -272,7 +471,7 @@ if st.session_state.research_started and st.session_state.article is None:
             stage_display.write(f"Completed: {label}")
 
     try:
-        result = launch_research_graph(
+        result, trace_file_dir = launch_research_graph(
             st.session_state.topic,
             on_stage=update_stage
         )
@@ -284,12 +483,17 @@ if st.session_state.research_started and st.session_state.article is None:
             raise ValueError("Article generation returned an empty result.")
 
         st.session_state.article = result
+        st.session_state.trace_file_dir = trace_file_dir
 
         status.update(
             label="Research completed!",
             state="complete",
             expanded=False
         )
+
+        # Reset evaluations for the newly generated article
+        st.session_state.article_evaluation = None
+        st.session_state.citation_evaluation = None
 
         # Save article independently
         try:
@@ -332,6 +536,7 @@ if st.session_state.article:
     st.divider()
 
     render_article(st.session_state.article)
+    render_evaluation()
 
     # Generate PDF
     pdf_bytes = build_article_pdf(

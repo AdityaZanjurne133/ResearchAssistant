@@ -64,7 +64,8 @@ def launch_research_graph(topic: str, on_stage=None):
         conclusion = final_state.values.get("conclusion")
 
         # Move the trace file in the appropriate folder
-        traces_file_new_dir = f"logs/{topic}_{thread_id}"
+        file_name = f"{topic}_{thread_id}"
+        traces_file_new_dir = f"logs/{file_name}"
         os.makedirs(traces_file_new_dir, exist_ok=True)
         shutil.move(traces_file_path, os.path.join(traces_file_new_dir, os.path.basename(traces_file_path)))
 
@@ -72,7 +73,7 @@ def launch_research_graph(topic: str, on_stage=None):
             "introduction": introduction,
             "body": body,
             "conclusion": conclusion
-        }
+        }, traces_file_new_dir
 
     except Exception:
         traceback.print_exc()
