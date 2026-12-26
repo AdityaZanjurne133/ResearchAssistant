@@ -1,17 +1,20 @@
 
 import streamlit as st
+from datetime import datetime
+import re
+import json
+
 from launch import launch_research_graph
 from src.utils import format_final_markdown, concat_article
 from src.history import (
     initialize_history_db,
     save_research,
+    update_research_evaluations,
     get_research_history,
     get_research_by_id
 )
 from src.evaluation.article_evaluator import evaluate_article
 from src.evaluation.citation_evaluator import run_citation_evaluation
-from datetime import datetime
-import re
 from src.pdf_export import build_article_pdf
 
 st.set_page_config(
@@ -212,55 +215,72 @@ def render_evaluation():
     article_evaluation = st.session_state.article_evaluation
     citation_evaluation = st.session_state.citation_evaluation
 
-    # Show button only when at least one evaluation is missing
-    if article_evaluation is None or citation_evaluation is None:
+    article_button_label = ""
+    if article_evaluation is None:
+        article_button_label = "Compute Article Evaluation"
+    else:
+        article_button_label = "Re-Compute Article Evaluation"
 
-        if st.button(
-            "📊 Compute Evaluations",
-            type="primary",
-            use_container_width=True
-        ):
+    if st.button(
+        f"📊 {article_button_label}",
+        type="primary",
+        use_container_width=True,
+    ):
+        try:
+            with st.spinner("Evaluating article quality..."):
 
-            # Article evaluation
-            if st.session_state.article_evaluation is None:
+                st.session_state.article_evaluation = evaluate_article(
+                    article=concat_article(st.session_state.article)
+                )
 
-                try:
-                    with st.spinner("Evaluating article quality..."):
+            st.toast("Article evaluation completed!")
 
-                        st.session_state.article_evaluation = evaluate_article(
-                            article=concat_article(st.session_state.article)
+        except Exception as e:
+            st.error(f"Article evaluation failed: {e}")
+
+        update_research_evaluations(
+            research_id=st.session_state.selected_history_id,
+            article_evaluation=st.session_state.article_evaluation
+        )
+
+    citation_button_label = ""
+    if citation_evaluation is None:
+        citation_button_label = "Compute Citation Evaluation"
+    else:
+        citation_button_label = "Re-Compute Citation Evaluation"
+
+    if st.button(
+        f"📊 {citation_button_label}",
+        type="primary",
+        use_container_width=True
+    ):
+        try:
+            trace_file_dir = st.session_state.trace_file_dir
+
+            if not trace_file_dir:
+                st.warning(
+                    "Citation evaluation cannot be performed: "
+                    "trace directory is unavailable."
+                )
+            else:
+                with st.spinner("Evaluating citation support..."):
+
+                    st.session_state.citation_evaluation = (
+                        run_citation_evaluation(
+                            body=st.session_state.article["body"],
+                            trace_file_dir=trace_file_dir
                         )
+                    )
 
-                    st.toast("Article evaluation completed!")
+                st.toast("Citation evaluation completed!")
 
-                except Exception as e:
-                    st.error(f"Article evaluation failed: {e}")
+        except Exception as e:
+            st.error(f"Citation evaluation failed: {e}")
 
-            # Citation evaluation
-            if st.session_state.citation_evaluation is None:
-
-                try:
-                    trace_file_dir = st.session_state.trace_file_dir
-
-                    if not trace_file_dir:
-                        st.warning(
-                            "Citation evaluation cannot be performed: "
-                            "trace directory is unavailable."
-                        )
-                    else:
-                        with st.spinner("Evaluating citation support..."):
-
-                            st.session_state.citation_evaluation = (
-                                run_citation_evaluation(
-                                    body=st.session_state.article["body"],
-                                    trace_file_dir=trace_file_dir
-                                )
-                            )
-
-                        st.toast("Citation evaluation completed!")
-
-                except Exception as e:
-                    st.error(f"Citation evaluation failed: {e}")
+        update_research_evaluations(
+            research_id=st.session_state.selected_history_id,
+            citation_evaluation=st.session_state.citation_evaluation
+        )
 
     # Render evaluation results
     with st.container(border=True):
@@ -337,7 +357,17 @@ with st.sidebar:
                 record = get_research_by_id(research_id)
 
                 if record:
-                    _, saved_topic, saved_introduction, saved_body, saved_conclusion, _ = record
+                    (
+                        _,
+                        saved_topic,
+                        saved_introduction,
+                        saved_body,
+                        saved_conclusion,
+                        _,
+                        saved_trace_file_dir,
+                        saved_article_evaluation,
+                        saved_citation_evaluation
+                    ) = record
 
                     st.session_state.article = {
                         "introduction": saved_introduction,
@@ -349,10 +379,12 @@ with st.sidebar:
                     st.session_state.selected_history_id = research_id
                     st.session_state.topic_input = saved_topic
 
-                    # Reset evaluations for the selected historical article
-                    st.session_state.article_evaluation = None
-                    st.session_state.citation_evaluation = None
-                    st.session_state.trace_file_dir = None
+                    # Restore the corresponding evaluations
+                    st.session_state.article_evaluation = json.loads(saved_article_evaluation) if saved_article_evaluation is not None else saved_article_evaluation
+                    st.session_state.citation_evaluation = json.loads(saved_citation_evaluation) if saved_citation_evaluation is not None else saved_citation_evaluation
+
+                    # Restore trace directory
+                    st.session_state.trace_file_dir = saved_trace_file_dir
 
                     st.rerun()
 
@@ -501,7 +533,8 @@ if st.session_state.research_started and st.session_state.article is None:
                 topic=st.session_state.topic,
                 introduction=result["introduction"],
                 body=result["body"],
-                conclusion=result["conclusion"]
+                conclusion=result["conclusion"],
+                trace_file_dir=trace_file_dir
             )
 
             st.session_state.selected_history_id = research_id
